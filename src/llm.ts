@@ -26,7 +26,7 @@ export function configFromEnv(env = process.env): LLMConfig {
   // Default: an open-weight Gemma model through Google AI Studio's free OpenAI-compatible endpoint.
   // The same model runs on-premises with Ollama (EV_BASE_URL=http://localhost:11434/v1, EV_MODEL=gemma4:31b).
   const baseUrl = env.EV_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai";
-  const model = env.EV_MODEL || "gemma-4-31b-it";
+  const model = env.EV_MODEL || "gemma-4-26b-a4b-it";
   const gemmaOnGoogle = model.startsWith("gemma") && baseUrl.includes("googleapis.com");
   return {
     baseUrl,
