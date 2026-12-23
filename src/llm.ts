@@ -27,7 +27,7 @@ export function configFromEnv(env = process.env): LLMConfig {
   // full evaluation on the free tier). For on-premises use, point it at an open-weight model with Ollama:
   // EV_BASE_URL=http://localhost:11434/v1 EV_MODEL=gemma4:26b (Gemma 4 is also on the free API, but slow there).
   const baseUrl = env.EV_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai";
-  const model = env.EV_MODEL || "gemini-2.5-flash-lite";
+  const model = env.EV_MODEL || "gemini-3.5-flash-lite";
   const gemmaOnGoogle = model.startsWith("gemma") && baseUrl.includes("googleapis.com");
   return {
     baseUrl,
