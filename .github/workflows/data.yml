@@ -1,0 +1,17 @@
+name: data
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  govuk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils pandoc
+      - run: python3 scripts/fetch-govuk.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: govuk-texts
+          path: data/govuk/**/*.txt
