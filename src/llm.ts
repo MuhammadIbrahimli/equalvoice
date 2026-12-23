@@ -94,11 +94,14 @@ export function openAICompatible(cfg: LLMConfig): LLM {
         const wait = (cfg.minIntervalMs ?? 0) - (Date.now() - lastCall);
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         lastCall = Date.now();
+        const t0 = Date.now();
         const res = await fetch(cfg.baseUrl.replace(/\/$/, "") + "/chat/completions", {
+          signal: AbortSignal.timeout(Number(process.env.EV_TIMEOUT_MS || 180000)),
           method: "POST",
           headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
           body: JSON.stringify(body),
         });
+        if (process.env.EV_VERBOSE) console.error(`[llm] ${cfg.model} HTTP ${res.status} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
         if (res.ok) {
           const data = (await res.json()) as { choices: { message: { content: string } }[] };
           let parsed: T;

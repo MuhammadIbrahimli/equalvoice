@@ -26,6 +26,7 @@ jobs:
       EV_MODEL: ${{ vars.EV_MODEL }}
       EV_JSON_MODE: ${{ vars.EV_JSON_MODE }}
       EV_MIN_INTERVAL_MS: ${{ vars.EV_MIN_INTERVAL_MS }}
+      EV_VERBOSE: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
