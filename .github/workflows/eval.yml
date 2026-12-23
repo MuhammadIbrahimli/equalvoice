@@ -36,8 +36,13 @@ jobs:
           path: results/cache
           key: llm-cache-${{ github.run_id }}
           restore-keys: llm-cache-
+      - name: List models
+        if: inputs.only == 'models'
+        run: node scripts/list-models.ts
       - name: Run evaluation
+        if: inputs.only != 'models'
         run: |
+          set -o pipefail
           ARGS="--split ${{ inputs.split }} --limit ${{ inputs.limit }}"
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
           node eval/infolossqa.ts $ARGS | tee results/summary-${{ inputs.split }}.json
