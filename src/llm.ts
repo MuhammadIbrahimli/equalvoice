@@ -41,13 +41,33 @@ export function configFromEnv(env = process.env): LLMConfig {
   };
 }
 
-function extractJson(text: string): unknown {
+/** All top-level balanced {...} or [...] substrings, respecting strings. */
+function jsonCandidates(t: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] !== "{" && t[i] !== "[") continue;
+    let depth = 0, inStr = false, esc = false;
+    for (let j = i; j < t.length; j++) {
+      const c = t[j];
+      if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === "{" || c === "[") depth++;
+      else if (c === "}" || c === "]") { depth--; if (depth === 0) { out.push(t.slice(i, j + 1)); i = j; break; } }
+    }
+  }
+  return out;
+}
+
+/** Parse model output as JSON. Models sometimes wrap it in prose, code fences or echo the schema first:
+ *  take the largest candidate that parses. */
+export function extractJson(text: string): unknown {
   const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
   try { return JSON.parse(t); } catch { /* fall through */ }
-  const start = t.search(/[[{]/);
-  const end = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
-  if (start >= 0 && end > start) return JSON.parse(t.slice(start, end + 1));
-  throw new Error("Model did not return JSON: " + t.slice(0, 200));
+  const parsed = jsonCandidates(t).map((c) => { try { return { c, v: JSON.parse(c) }; } catch { return null; } })
+    .filter((x): x is { c: string; v: unknown } => x !== null);
+  if (!parsed.length) throw new Error("Model did not return JSON: " + t.slice(0, 300));
+  parsed.sort((a, b) => b.c.length - a.c.length);
+  return parsed[0].v;
 }
 
 let lastCall = 0;
@@ -81,7 +101,14 @@ export function openAICompatible(cfg: LLMConfig): LLM {
         });
         if (res.ok) {
           const data = (await res.json()) as { choices: { message: { content: string } }[] };
-          const parsed = extractJson(data.choices[0].message.content) as T;
+          let parsed: T;
+          try {
+            parsed = extractJson(data.choices[0].message.content) as T;
+          } catch (e) {
+            // One retry with an explicit reminder; the reminder changes the request, so it is cached separately.
+            if (messages.at(-1)?.content.startsWith("Return only the JSON")) throw e;
+            return this.json<T>([...messages, { role: "user", content: "Return only the JSON object, nothing else." }]);
+          }
           if (file) writeFileSync(file, JSON.stringify(parsed));
           return parsed;
         }

@@ -39,6 +39,7 @@ type Row = { pmcid: number; gold: number; goldOmission: number; sysAll: number; 
   sysUnlocated: number; baseUnlocated: number; humanFound: number; humanGold: number };
 
 const rows: Row[] = [];
+let errors = 0;
 const outputs: { pmcid: number; report?: Report; baseline?: BaselineItem[] }[] = [];
 
 for (const [n, doc] of selected.entries()) {
@@ -46,8 +47,12 @@ for (const [n, doc] of selected.entries()) {
   const goldSpans = gold.map((q) => q.input_idx);
   let report: Report | undefined;
   let base: BaselineItem[] | undefined;
-  if (only !== "baseline" && only !== "human") report = await analyse(llm, doc.abstract, doc.simplification);
-  if (only !== "system" && only !== "human") base = await baseline(llm, doc.abstract, doc.simplification);
+  try {
+    if (only !== "baseline" && only !== "human") report = await analyse(llm, doc.abstract, doc.simplification);
+  } catch (e) { errors++; console.error(`PMCID ${doc.PMCID} system error: ${(e as Error).message.slice(0, 200)}`); report = { facts: [], findings: [], shown: [], counts: { critical: 0, important: 0, acceptable: 0 } }; }
+  try {
+    if (only !== "system" && only !== "human") base = await baseline(llm, doc.abstract, doc.simplification);
+  } catch (e) { errors++; console.error(`PMCID ${doc.PMCID} baseline error: ${(e as Error).message.slice(0, 200)}`); base = []; }
 
   const allSpans = (report?.findings ?? []).map((f) => f.sourceSpan).filter((s): s is Span => !!s);
   const shownSpans = (report?.shown ?? []).map((f) => f.sourceSpan).filter((s): s is Span => !!s);
@@ -93,6 +98,7 @@ const ci = (num: keyof Row, den: keyof Row) => bootstrapRatio(col(num), col(den)
 const summary = {
   dataset: "InfoLossQA v1.0 (CC BY 4.0)", split, documents: rows.length, model: llm.name, date: new Date().toISOString(),
   goldItems: sum("gold"),
+  errors,
   recall: {
     equalvoice_all: { pct: pct(sum("sysAll"), sum("gold")), ci95: ci("sysAll", "gold") },
     equalvoice_shown: { pct: pct(sum("sysShown"), sum("gold")), ci95: ci("sysShown", "gold") },

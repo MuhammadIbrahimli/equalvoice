@@ -63,3 +63,11 @@ test("span matching needs real overlap", () => {
   assert.ok(!matches([0, 100], [99, 300]));
   assert.ok(!matches([0, 10], [20, 30]));
 });
+
+import { extractJson } from "../src/llm.ts";
+test("extractJson survives prose, echoed schemas and fences", () => {
+  const raw = 'Sure. Format: `{"facts":[{"fact":"...","quote":"..."}]}`.\n```json\n{"facts":[{"fact":"A real fact with } brace","quote":"x"},{"fact":"b","quote":"y"}]}\n```';
+  const v = extractJson(raw) as { facts: { fact: string }[] };
+  assert.equal(v.facts.length, 2);
+  assert.equal(v.facts[0].fact, "A real fact with } brace");
+});
