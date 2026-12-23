@@ -4,26 +4,75 @@
     {
       "id": "covid-consent-adults",
       "title": "COVID-19 vaccination consent form for adults able to consent",
-      "original": { "type": "docx", "url": "https://assets.publishing.service.gov.uk/media/60089112e90e073ed2eea958/PHE_Covid-19_consent_form_adults_able_to_consent_v2.docx" },
-      "easy": { "type": "pdf", "url": "https://assets.publishing.service.gov.uk/media/603102bad3bf7f72154fabdc/Easy_read_Covid-19_vaccination_consent_form_for_adults.pdf" }
+      "original": [
+        {
+          "type": "docx",
+          "url": "https://assets.publishing.service.gov.uk/media/60089112e90e073ed2eea958/PHE_Covid-19_consent_form_adults_able_to_consent_v2.docx"
+        }
+      ],
+      "easy": {
+        "type": "pdf",
+        "url": "https://assets.publishing.service.gov.uk/media/603102bad3bf7f72154fabdc/Easy_read_Covid-19_vaccination_consent_form_for_adults.pdf"
+      }
     },
     {
       "id": "pension-credit",
       "title": "Pension Credit",
-      "original": { "type": "govuk-guide", "path": "/pension-credit" },
-      "easy": { "type": "pdf", "url": "https://assets.publishing.service.gov.uk/media/69ca98b52c5db1b1db67e9c4/pension-credit-easy-read.pdf" }
+      "original": [
+        {
+          "type": "govuk-guide",
+          "path": "/pension-credit"
+        }
+      ],
+      "easy": {
+        "type": "pdf",
+        "url": "https://assets.publishing.service.gov.uk/media/69ca98b52c5db1b1db67e9c4/pension-credit-easy-read.pdf"
+      }
     },
     {
       "id": "pip-how-to-claim",
       "title": "How to claim Personal Independence Payment",
-      "original": { "type": "govuk-guide", "path": "/pip" },
-      "easy": { "type": "pdf", "url": "https://assets.publishing.service.gov.uk/media/6426d926fbe620000c17da65/easy-read-how-to-claim-personal-independence-payment.pdf" }
+      "original": [
+        {
+          "type": "govuk-guide",
+          "path": "/pip",
+          "parts": [
+            "eligibility",
+            "how-to-claim",
+            "after-youve-applied"
+          ]
+        }
+      ],
+      "easy": {
+        "type": "pdf",
+        "url": "https://assets.publishing.service.gov.uk/media/6426d926fbe620000c17da65/easy-read-how-to-claim-personal-independence-payment.pdf"
+      }
     },
     {
       "id": "pip-decision",
       "title": "Important things to know about your PIP decision",
-      "original": { "type": "govuk-guide", "path": "/pip" },
-      "easy": { "type": "pdf", "url": "https://assets.publishing.service.gov.uk/media/6426d949ddf8ad0013ac0b86/easy-read-important-things-to-know-about-our-pip-decision.pdf" }
+      "original": [
+        {
+          "type": "govuk-guide",
+          "path": "/pip",
+          "parts": [
+            "after-youve-applied",
+            "change-of-circumstances"
+          ]
+        },
+        {
+          "type": "govuk-guide",
+          "path": "/mandatory-reconsideration"
+        },
+        {
+          "type": "govuk-guide",
+          "path": "/appeal-benefit-decision"
+        }
+      ],
+      "easy": {
+        "type": "pdf",
+        "url": "https://assets.publishing.service.gov.uk/media/6426d949ddf8ad0013ac0b86/easy-read-important-things-to-know-about-our-pip-decision.pdf"
+      }
     }
   ]
 }

@@ -21,10 +21,10 @@ const PATTERNS: { cat: Category; re: RegExp }[] = [
   { cat: "risk", re: /\b(risks?|side[- ]effects?|adverse|harm(ful)?|danger(ous)?|warning|allerg(y|ic|ies)|complications?|death|die|fatal|injur(y|ies)|bleeding|infection|pregnan(t|cy))\b/i },
   { cat: "right", re: /\b(right to|you (can|may) (refuse|withdraw|decline|stop|say no|change your mind|appeal|complain|ask)|withdraw(al)?|refuse|decline|appeal|complain(t)?|voluntary|free to|without (giving )?(a )?reason|consent)\b/i },
   { cat: "deadline", re: /\b(by|before|until|within|no later than|deadline|expires?)\b[^.]{0,40}\b(\d{1,2}(st|nd|rd|th)?|days?|weeks?|months?|years?|january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i },
-  { cat: "money", re: /([£$€₹]\s?\d|\b\d[\d,.]*\s?(pounds|dollars|euros|rupees)\b|\b(fees?|fines?|charges?|cost(s)?|pay(ment)?|penalt(y|ies)|refund|benefits?|allowance)\b)/i },
+  { cat: "money", re: /([£$€₹]\s?\d|\b\d[\d,.]*\s?(pounds|dollars|euros|rupees)\b|\b(fees?|fines?|charged?|charges|costs?|free of charge|pay (less|more|for|back)|penalt(y|ies)|refunds?|overpaid|overpayment|debt)\b)/i },
   { cat: "number", re: /\b\d+([.,]\d+)?\s?(mg|ml|g|kg|mcg|µg|%|percent|times|tablets?|doses?|hours?|units?)\b|\b(once|twice|three times) (a|per|every)\b/i },
   { cat: "condition", re: /\b(only if|unless|except|if you (are|have|do not|don't)|provided that|as long as|not|never|no longer|cannot|can't|must not|mustn't|do not|don't)\b/i },
-  { cat: "obligation", re: /\b(you must|you need to|you have to|you should|required|mandatory|is necessary)\b/i },
+  { cat: "obligation", re: /\b(you must|you need to|you have to|you should|required|is necessary)\b/i },
   { cat: "contact", re: /\b(call|phone|telephone|email|contact|helpline|ring|visit|write to)\b[^.]{0,60}(\d{3,}|@|www\.|\.uk|\.org|\.gov|doctor|gp|nurse|pharmacist|office)/i },
 ];
 

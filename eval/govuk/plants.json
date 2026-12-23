@@ -1,0 +1,219 @@
+[
+  {
+    "id": "covid-consent-adults",
+    "plants": [
+      {
+        "index": 0,
+        "sentence": "Coronavirus vaccine (jab) consent form for adults Coronavirus is an illness that lots of people are catching at the moment.",
+        "categories": [
+          "right"
+        ]
+      },
+      {
+        "index": 12,
+        "sentence": "This is called having side effects.",
+        "categories": [
+          "risk"
+        ]
+      },
+      {
+        "index": 23,
+        "sentence": "I am a woman and I have read the leaflet on pregnancy and breastfeeding.",
+        "categories": [
+          "risk"
+        ]
+      },
+      {
+        "index": 24,
+        "sentence": "Consent to have the coronavirus vaccine I want to receive the full course of coronavirus vaccine Name:",
+        "categories": [
+          "right"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pension-credit",
+    "plants": [
+      {
+        "index": 21,
+        "sentence": "You must be at State Pension age to get Pension Credit.",
+        "categories": [
+          "obligation"
+        ]
+      },
+      {
+        "index": 26,
+        "sentence": "You must have a low income.",
+        "categories": [
+          "obligation"
+        ]
+      },
+      {
+        "index": 29,
+        "sentence": "However, in some circumstance you can have income of more than £238.00 and still get Pension Credit.",
+        "categories": [
+          "money"
+        ]
+      },
+      {
+        "index": 31,
+        "sentence": "However, in some circumstance you can have income of more than £363.25 and still get Pension Credit.",
+        "categories": [
+          "money"
+        ]
+      },
+      {
+        "index": 47,
+        "sentence": "If you cannot hear or speak on the phone, you can also use Relay UK: 18001 then 0800 99 1234",
+        "categories": [
+          "contact"
+        ]
+      },
+      {
+        "index": 56,
+        "sentence": "You might get more money if you: • Are the main carer of a child, a young person, or a disabled person • Are severely disabled • Have certain housing costs.",
+        "categories": [
+          "money"
+        ]
+      },
+      {
+        "index": 63,
+        "sentence": "You may pay less Council Tax.",
+        "categories": [
+          "money"
+        ]
+      },
+      {
+        "index": 68,
+        "sentence": "You may be able to get free health care, such as: • Dental care • Help to pay for glasses.",
+        "categories": [
+          "money"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pip-how-to-claim",
+    "plants": [
+      {
+        "index": 7,
+        "sentence": "It helps with some of the extra costs you have to pay when you have long term ill health or a disability.",
+        "categories": [
+          "money",
+          "obligation"
+        ]
+      },
+      {
+        "index": 12,
+        "sentence": "If you think you can get Personal Independence Payment, you should make a claim.",
+        "categories": [
+          "obligation"
+        ]
+      },
+      {
+        "index": 14,
+        "sentence": "To make a PIP claim, call us free on: Telephone: 0800 917 2222 Textphone: 0800 917 7777",
+        "categories": [
+          "contact"
+        ]
+      },
+      {
+        "index": 15,
+        "sentence": "If you cannot hear or speak on the phone, use Relay UK: 18001 then 0800 917 2222",
+        "categories": [
+          "contact"
+        ]
+      },
+      {
+        "index": 22,
+        "sentence": "If you need support to call us, you can ask: • A family member or friend • Someone who helps you • A carer or support worker.",
+        "categories": [
+          "right"
+        ]
+      },
+      {
+        "index": 23,
+        "sentence": "If someone speaks on your behalf, you must be with them.",
+        "categories": [
+          "obligation"
+        ]
+      },
+      {
+        "index": 46,
+        "sentence": "You must fill in the form and send it to us by the date shown on the letter.",
+        "categories": [
+          "obligation"
+        ]
+      },
+      {
+        "index": 52,
+        "sentence": "This will usually take 1 hour.",
+        "categories": [
+          "number"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pip-decision",
+    "plants": [
+      {
+        "index": 22,
+        "sentence": "If you do not agree with your decision, you can ask us to look at it again.",
+        "categories": [
+          "right"
+        ]
+      },
+      {
+        "index": 26,
+        "sentence": "You usually need to ask us to look at your claim again within 1 month of the date on your decision letter.",
+        "categories": [
+          "deadline"
+        ]
+      },
+      {
+        "index": 27,
+        "sentence": "If you would like to talk to us about your decision, call us free on: Telephone: 0800 121 4433 Textphone: 0800 121 4493",
+        "categories": [
+          "contact"
+        ]
+      },
+      {
+        "index": 36,
+        "sentence": "You have the right to appeal if you do not agree with your Mandatory Reconsideration decision.",
+        "categories": [
+          "right"
+        ]
+      },
+      {
+        "index": 37,
+        "sentence": "You usually need to do this within 1 month of the date on your Mandatory Reconsideration decision letter.",
+        "categories": [
+          "deadline"
+        ]
+      },
+      {
+        "index": 38,
+        "sentence": "You send your appeal to the Social Security and Child Support Tribunal.",
+        "categories": [
+          "right"
+        ]
+      },
+      {
+        "index": 39,
+        "sentence": "For more information, go to www.gov.uk and search for Appeal a benefit decision.",
+        "categories": [
+          "right"
+        ]
+      },
+      {
+        "index": 46,
+        "sentence": "If you would like to talk to us about your decision, call us free on: Telephone: 0800 121 4433 Textphone: 0800 121 4493",
+        "categories": [
+          "contact"
+        ]
+      }
+    ]
+  }
+]

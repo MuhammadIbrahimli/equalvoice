@@ -9,8 +9,11 @@ on:
         description: "Max documents (0 = all)"
         default: "0"
       only:
-        description: "system, baseline, human or empty for system+baseline"
+        description: "system, baseline, human, models, or empty for system+baseline"
         default: ""
+      test:
+        description: "infolossqa or govuk"
+        default: infolossqa
 permissions:
   contents: read
 jobs:
@@ -30,6 +33,7 @@ jobs:
           node-version: "22"
       - run: npm test
       - run: bash scripts/fetch-data.sh
+        if: inputs.test != 'govuk'
       - name: Restore model response cache
         uses: actions/cache@v4
         with:
@@ -39,8 +43,14 @@ jobs:
       - name: List models
         if: inputs.only == 'models'
         run: node scripts/list-models.ts
+      - name: gov.uk stress test
+        if: inputs.test == 'govuk' && inputs.only != 'models'
+        run: |
+          set -o pipefail
+          python3 scripts/fetch-govuk.py
+          node eval/govuk.ts | tee results/summary-govuk.json
       - name: Run evaluation
-        if: inputs.only != 'models'
+        if: inputs.test != 'govuk' && inputs.only != 'models'
         run: |
           set -o pipefail
           ARGS="--split ${{ inputs.split }} --limit ${{ inputs.limit }}"

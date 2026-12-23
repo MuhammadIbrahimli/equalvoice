@@ -9,13 +9,15 @@ export type Plant = { index: number; sentence: string; categories: Category[]; p
 /** Sentences of an easy-read text (easy-read puts one idea per line, so split on lines and full stops). */
 export function sentences(text: string): { text: string; span: Span }[] {
   const out: { text: string; span: Span }[] = [];
-  const re = /[^\n.!?]+[.!?]?/g;
+  // A sentence ends at . ! ? followed by whitespace, or at a line break (so "www.gov.uk" stays whole).
+  const re = /(?:[^\n.!?]|[.!?](?=\S))+(?:[.!?](?=\s|$))?/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const raw = m[0];
     const lead = raw.length - raw.trimStart().length;
     const t = raw.trim();
-    if (t.split(/\s+/).length >= 4) out.push({ text: t, span: [m.index + lead, m.index + lead + t.length] });
+    const words = t.split(/\s+/).length;
+    if (words >= 4 && words <= 40) out.push({ text: t, span: [m.index + lead, m.index + lead + t.length] });
   }
   return out;
 }
