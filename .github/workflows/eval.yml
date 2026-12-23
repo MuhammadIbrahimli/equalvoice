@@ -1,0 +1,49 @@
+name: eval
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: "dev (30 docs, for tuning) or test (74 docs, reported)"
+        default: dev
+      limit:
+        description: "Max documents (0 = all)"
+        default: "0"
+      only:
+        description: "system, baseline, human or empty for system+baseline"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  infolossqa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      EV_API_KEY: ${{ secrets.EV_API_KEY }}
+      EV_BASE_URL: ${{ vars.EV_BASE_URL }}
+      EV_MODEL: ${{ vars.EV_MODEL }}
+      EV_JSON_MODE: ${{ vars.EV_JSON_MODE }}
+      EV_MIN_INTERVAL_MS: ${{ vars.EV_MIN_INTERVAL_MS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+      - run: bash scripts/fetch-data.sh
+      - name: Restore model response cache
+        uses: actions/cache@v4
+        with:
+          path: results/cache
+          key: llm-cache-${{ github.run_id }}
+          restore-keys: llm-cache-
+      - name: Run evaluation
+        run: |
+          ARGS="--split ${{ inputs.split }} --limit ${{ inputs.limit }}"
+          if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
+          node eval/infolossqa.ts $ARGS | tee results/summary-${{ inputs.split }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ inputs.split }}-${{ github.run_id }}
+          path: |
+            results/*.json

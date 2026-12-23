@@ -1,0 +1,13 @@
+{
+  "name": "equalvoice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Meaning check for AI-simplified texts: finds facts lost, blurred or changed, ranked by harm to the reader.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "data": "bash scripts/fetch-data.sh",
+    "eval:infolossqa": "node eval/infolossqa.ts"
+  }
+}
