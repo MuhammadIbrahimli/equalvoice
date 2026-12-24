@@ -77,6 +77,10 @@ test("impact rating: keyword rules alone never make a fact critical", () => {
   assert.equal(harmTier("lost", "detail", "Please contact the office to visit", "medium"), "acceptable");
   assert.equal(harmTier("lost", "detail", "Pay a fee of £35", "high"), "critical");
   assert.equal(harmTier("lost", "condition", "You must be 16 or over", "low"), "acceptable");
+  assert.equal(harmTier("lost", "condition", "Rules are different in Scotland", "low"), "acceptable");
+  assert.equal(harmTier("lost", "right", "You can withdraw at any time", "low"), "important");
+  assert.equal(harmTier("blurred", "deadline", "Return the form within 14 days", "low"), "important");
+  assert.equal(harmTier("blurred", "deadline", "Return the form within 14 days", "medium"), "critical");
   assert.equal(harmTier("lost", "right", "You can appeal within 1 month", "high"), "critical");
   assert.equal(harmTier("lost", "main_point", "This form asks for consent", "medium"), "important");
 });

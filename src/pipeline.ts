@@ -106,7 +106,7 @@ For each piece of information the simplified version lost, blurred or changed, r
 - "high": without it the reader could make a wrong decision, miss a deadline or a right, lose money or a benefit, or come to harm.
 - "medium": it changes the reader's understanding of what the document is for or what will happen, but not a decision.
 - "low": a detail, example, repetition, administrative or background information a reader can do without.
-Be strict: most omissions in a good easy-read version are "low". Rate each item on its own.
+Rate each item on its own. Losing a right (to refuse, withdraw, appeal), a risk, a deadline or an amount is usually "high".
 Return JSON: {"ratings":[{"id":1,"impact":"high|medium|low","reason":"one short sentence"}]}`;
 
 export async function assessImpact(llm: LLM, original: string, items: { id: number; fact: string; status: string; category: string }[], batchSize = 40): Promise<Map<number, Impact>> {

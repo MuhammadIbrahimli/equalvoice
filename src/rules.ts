@@ -48,9 +48,18 @@ export type Impact = "high" | "medium" | "low";
 export function harmTier(status: Status, modelCategory: Category, factText: string, impact?: Impact): Tier | null {
   if (status === "kept") return null;
   if (impact) {
-    // Two signals must agree for "critical": the reader-impact rating and the kind of fact (model category or a
-    // precise rule match: an amount, a number, a deadline). Keyword rules alone never make a fact critical.
     const rules = ruleSignals(factText);
+    // When the model's category and an independent rule agree (a right named as a right, a deadline with a date, an
+    // amount of money...), the deterministic tier stands; the impact rating can only lower it by one level.
+    const agree = rules.some((c) => c === "money" || c === "number" || c === "deadline") ||
+      (modelCategory !== "condition" && CRITICAL.has(modelCategory) && rules.includes(modelCategory));
+    if (agree) {
+      const base = harmTier(status, modelCategory, factText);
+      if (impact !== "low" || !base) return base;
+      return base === "critical" ? "important" : "acceptable";
+    }
+    // Otherwise two signals must agree for "critical": the reader-impact rating and the kind of fact.
+    // Keyword rules alone never make a fact critical.
     const kind = CRITICAL.has(modelCategory) || rules.some((c) => c === "money" || c === "number" || c === "deadline");
     if (impact === "low") return "acceptable";
     if (impact === "high") return kind ? "critical" : "important";
