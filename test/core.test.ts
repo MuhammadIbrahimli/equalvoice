@@ -80,3 +80,14 @@ test("impact rating: keyword rules alone never make a fact critical", () => {
   assert.equal(harmTier("lost", "right", "You can appeal within 1 month", "high"), "critical");
   assert.equal(harmTier("lost", "main_point", "This form asks for consent", "medium"), "important");
 });
+
+test("an empty fact list for a real passage is asked once more", async () => {
+  const llm = scripted([
+    { facts: [] },
+    { facts: [{ fact: "You can stop at any time.", quote: "You can stop at any time" }] },
+    { results: [{ id: 1, status: "kept", category: "right" }] },
+  ]);
+  const r = await analyse(llm, "You can stop at any time. Thank you for reading this leaflet today.", "You can stop when you want.");
+  assert.equal(r.facts.length, 1);
+  assert.equal(llm.calls.length, 3);
+});

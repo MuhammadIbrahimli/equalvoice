@@ -52,10 +52,15 @@ Judge only against the simplified text given. Return JSON: {"results":[{"id":1,"
 export async function extractFacts(llm: LLM, original: string): Promise<Fact[]> {
   const facts: Fact[] = [];
   for (const chunk of chunkText(original)) {
-    const out = await llm.json<{ facts?: { fact: string; quote: string }[] }>([
-      { role: "system", content: EXTRACT_SYSTEM },
-      { role: "user", content: `Passage:\n"""\n${chunk.text}\n"""` },
-    ]);
+    const ask = [
+      { role: "system" as const, content: EXTRACT_SYSTEM },
+      { role: "user" as const, content: `Passage:\n"""\n${chunk.text}\n"""` },
+    ];
+    let out = await llm.json<{ facts?: { fact: string; quote: string }[] }>(ask);
+    // A passage with real content always has facts; an empty answer is a model slip, so ask once more.
+    if ((out.facts ?? []).length === 0 && chunk.text.trim().split(/\s+/).length >= 8) {
+      out = await llm.json<{ facts?: { fact: string; quote: string }[] }>([...ask, { role: "user", content: "The passage contains facts. List every atomic fact as JSON." }]);
+    }
     for (const f of out.facts ?? []) {
       if (!f || typeof f.fact !== "string" || typeof f.quote !== "string") continue;
       const local = locateQuote(chunk.text, f.quote);
