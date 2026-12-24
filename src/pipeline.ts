@@ -1,5 +1,5 @@
 // EqualVoice core: original + simplified text -> findings ranked by harm to the reader.
-import type { LLM } from "./llm.ts";
+import type { LLM } from "./json.ts";
 import { chunkText, locateQuote, type Span } from "./text.ts";
 import { harmTier, type Category, type Status, type Tier } from "./rules.ts";
 

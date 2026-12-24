@@ -48,6 +48,7 @@ jobs:
         if: inputs.test == 'govuk' && inputs.only != 'models'
         run: |
           set -o pipefail
+          sudo apt-get install -y -q poppler-utils >/dev/null
           python3 scripts/fetch-govuk.py
           node eval/govuk.ts | tee results/summary-govuk.json
       - name: Run evaluation

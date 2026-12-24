@@ -1,5 +1,5 @@
 // The fair comparison: one plain prompt to the same model, asking it to list what was lost.
-import type { LLM } from "./llm.ts";
+import type { LLM } from "./json.ts";
 import { locateQuote, type Span } from "./text.ts";
 
 const SYSTEM = `Compare an original document with its simplified version.

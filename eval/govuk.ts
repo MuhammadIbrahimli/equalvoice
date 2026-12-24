@@ -9,6 +9,14 @@ import { configFromEnv, openAICompatible } from "../src/llm.ts";
 import { analyse } from "../src/pipeline.ts";
 import { baseline } from "../src/baseline.ts";
 import { choosePlants, sentences, similarity, caught, type Plant, type Flag } from "./plant.ts";
+import type { Report } from "../src/pipeline.ts";
+import type { BaselineItem } from "../src/baseline.ts";
+
+let errors = 0;
+const emptyReport: Report = { facts: [], findings: [], shown: [], counts: { critical: 0, important: 0, acceptable: 0 } };
+async function safe<T>(label: string, f: () => Promise<T>, fallback: T): Promise<T> {
+  try { return await f(); } catch (e) { errors++; console.error(`${label} error: ${(e as Error).message.slice(0, 200)}`); return fallback; }
+}
 
 const dataDir = process.env.EV_GOVUK ?? "data/govuk";
 const manifest = JSON.parse(readFileSync("eval/govuk/manifest.json", "utf8")) as { pairs: { id: string; title: string }[] };
@@ -49,8 +57,8 @@ let total = 0, sysAny = 0, sysShown = 0, sysCritical = 0, base = 0;
 const perDoc: unknown[] = [];
 for (const f of frozen) {
   const { original, easy } = load(f.id);
-  const cleanReport = await analyse(llm, original, easy);
-  const cleanBase = await baseline(llm, original, easy);
+  const cleanReport = await safe(`${f.id} clean system`, () => analyse(llm, original, easy), emptyReport);
+  const cleanBase = await safe(`${f.id} clean baseline`, () => baseline(llm, original, easy), [] as BaselineItem[]);
   const toFlags = (r: typeof cleanReport, filter: (t: string) => boolean): Flag[] =>
     r.findings.filter((x) => filter(x.tier)).map((x) => ({ text: `${x.fact} ${x.sourceQuote}`, span: x.sourceSpan }));
   const baseFlags = (b: typeof cleanBase): Flag[] => b.map((x) => ({ text: `${x.quote} ${x.whatIsLost}`, span: x.span }));
@@ -60,8 +68,8 @@ for (const f of frozen) {
     if (!s) throw new Error(`Frozen sentence not found in ${f.id}: ${pl.sentence}`);
     const perturbed = easy.slice(0, s.span[0]) + easy.slice(s.span[1]);
     const plant: Plant = { index: pl.index, sentence: pl.sentence, categories: pl.categories as Plant["categories"], perturbed };
-    const r = await analyse(llm, original, perturbed);
-    const b = await baseline(llm, original, perturbed);
+    const r = await safe(`${f.id} plant system`, () => analyse(llm, original, perturbed), emptyReport);
+    const b = await safe(`${f.id} plant baseline`, () => baseline(llm, original, perturbed), [] as BaselineItem[]);
     const res = {
       sentence: pl.sentence, categories: pl.categories,
       equalvoiceAny: caught(plant, toFlags(cleanReport, () => true), toFlags(r, () => true)),
@@ -78,6 +86,7 @@ for (const f of frozen) {
 const summary = {
   test: "Planted critical omissions in official UK easy-read documents (gov.uk, OGL v3.0)", model: llm.name, date: new Date().toISOString(),
   plants: total,
+  errors,
   caught: { equalvoice_shown: sysShown, equalvoice_as_critical: sysCritical, equalvoice_any_tier: sysAny, plain_prompt: base },
   note: "A plant is caught if the loss appears after deletion and was not already reported on the unmodified easy-read version.",
 };

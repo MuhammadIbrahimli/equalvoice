@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EqualVoice: what did the simplified version lose?</title>
+<style>
+  :root { --bg:#fbfaf7; --ink:#1d1d1f; --muted:#5f6368; --line:#e3e0d8; --card:#fff;
+          --crit:#b3261e; --crit-bg:#fdecea; --imp:#8a5a00; --imp-bg:#fff4dc; --ok:#1e6b3a; --hl:#ffe08a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:28px 24px 8px; max-width:1180px; margin:auto; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.01em; }
+  header p { margin:0; color:var(--muted); max-width:760px; }
+  main { max-width:1180px; margin:auto; padding:12px 24px 48px; }
+  .bar { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:16px 0; }
+  select, button, textarea { font:inherit; }
+  select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button { padding:10px 18px; border:0; border-radius:8px; background:#1d1d1f; color:#fff; cursor:pointer; font-weight:600; }
+  button.secondary { background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:860px) { .cols { grid-template-columns:1fr; } }
+  .pane { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .pane h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
+  textarea { width:100%; min-height:260px; border:0; resize:vertical; background:transparent; color:var(--ink); }
+  .view { white-space:pre-wrap; max-height:420px; overflow:auto; font-size:15px; }
+  mark { background:var(--hl); padding:0 1px; border-radius:3px; }
+  mark.critical { background:#f8c9c4; } mark.important { background:#ffe3a3; }
+  mark.active { outline:2px solid var(--ink); }
+  #summary { margin:22px 0 10px; font-size:18px; }
+  .chips span { display:inline-block; padding:3px 10px; border-radius:999px; font-size:14px; margin-right:6px; }
+  .c-crit { background:var(--crit-bg); color:var(--crit); } .c-imp { background:var(--imp-bg); color:var(--imp); }
+  .finding { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--line); border-radius:10px; padding:12px 14px; margin:10px 0; cursor:pointer; }
+  .finding.critical { border-left-color:var(--crit); } .finding.important { border-left-color:var(--imp); }
+  .finding .q { font-weight:650; font-size:17px; }
+  .finding .meta { font-size:13px; color:var(--muted); margin-top:2px; text-transform:uppercase; letter-spacing:.04em; }
+  .finding .src { margin-top:6px; font-size:14px; } .finding .src b { color:var(--muted); font-weight:600; }
+  .decide { margin-top:8px; display:flex; gap:8px; } .decide button { padding:5px 10px; font-size:13px; }
+  .finding.accepted { opacity:.55; } .finding.restore { box-shadow:0 0 0 2px var(--ok) inset; }
+  .note { color:var(--muted); font-size:14px; }
+  section.tested { margin-top:36px; border-top:1px solid var(--line); padding-top:18px; }
+  table { border-collapse:collapse; font-size:15px; } td, th { padding:6px 12px; border-bottom:1px solid var(--line); text-align:left; }
+  .err { color:var(--crit); }
+</style>
+</head>
+<body>
+<header>
+  <h1>EqualVoice</h1>
+  <p>An independent audit of AI-simplified text. Paste an original document and its easy-read or plain-language version. EqualVoice lists the facts the reader lost, ranked by harm to the reader's decisions: risks, rights, deadlines, money, doses and conditions first.</p>
+</header>
+<main>
+  <div class="bar">
+    <label for="example">Example:</label>
+    <select id="example"></select>
+    <button id="run">Check what was lost</button>
+    <button id="clear" class="secondary">Use my own texts</button>
+    <span id="status" class="note"></span>
+  </div>
+  <div class="cols">
+    <div class="pane"><h2>Original</h2><textarea id="original" aria-label="Original text"></textarea><div id="originalView" class="view" hidden></div></div>
+    <div class="pane"><h2>Simplified version</h2><textarea id="simplified" aria-label="Simplified text"></textarea></div>
+  </div>
+  <div id="summary"></div>
+  <div id="findings"></div>
+  <p class="note" id="footnote" hidden>Details, examples and repetition that were left out are counted but not shown. EqualVoice never rewrites the text: an editor decides on each finding. Demo: public documents only, nothing is stored.</p>
+
+  <section class="tested">
+    <h2>How we tested it</h2>
+    <div id="tested" class="note">Loading results…</div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let examples = [], current = null;
+
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+
+function renderOriginal(text, findings) {
+  const spans = findings.filter((f) => f.sourceSpan).map((f, i) => ({ s: f.sourceSpan[0], e: f.sourceSpan[1], tier: f.tier, i }))
+    .sort((a, b) => a.s - b.s);
+  let out = "", pos = 0;
+  for (const sp of spans) {
+    if (sp.s < pos) continue;
+    out += esc(text.slice(pos, sp.s)) + `<mark id="m${sp.i}" class="${sp.tier}">` + esc(text.slice(sp.s, sp.e)) + "</mark>";
+    pos = sp.e;
+  }
+  out += esc(text.slice(pos));
+  $("originalView").innerHTML = out;
+  $("originalView").hidden = false; $("original").hidden = true;
+}
+
+function render(report) {
+  const shown = report.shown;
+  renderOriginal($("original").value, shown);
+  const c = report.counts;
+  $("summary").innerHTML = shown.length
+    ? `<div class="chips"><span class="c-crit">${c.critical} critical</span><span class="c-imp">${c.important} important</span><span class="note">${c.acceptable} acceptable simplifications not shown</span></div>`
+    : `<p>No critical or important losses found. ${c.acceptable} acceptable simplifications.</p>`;
+  $("findings").innerHTML = shown.map((f, i) => `
+    <div class="finding ${f.tier}" data-i="${i}">
+      <div class="meta">${f.tier} · ${f.category.replace("_", " ")} · ${f.status}</div>
+      <div class="q">${esc(f.readerQuestion || f.fact)}</div>
+      <div class="src"><b>Original says:</b> “${esc(f.sourceQuote)}”</div>
+      ${f.simplifiedEvidence ? `<div class="src"><b>Simplified says:</b> “${esc(f.simplifiedEvidence)}”</div>` : `<div class="src"><b>Simplified says:</b> nothing about this</div>`}
+      <div class="decide"><button class="secondary" data-act="restore">Restore this fact</button><button class="secondary" data-act="accept">Acceptable</button></div>
+    </div>`).join("");
+  $("footnote").hidden = false;
+}
+
+$("findings").addEventListener("click", (e) => {
+  const card = e.target.closest(".finding"); if (!card) return;
+  const act = e.target.dataset.act;
+  if (act === "accept") { card.classList.toggle("accepted"); card.classList.remove("restore"); return; }
+  if (act === "restore") { card.classList.toggle("restore"); card.classList.remove("accepted"); return; }
+  document.querySelectorAll("mark.active").forEach((m) => m.classList.remove("active"));
+  const m = $("m" + card.dataset.i); if (m) { m.classList.add("active"); m.scrollIntoView({ block: "center", behavior: "smooth" }); }
+});
+
+function loadExample(i) {
+  current = examples[i];
+  $("original").value = current.original; $("simplified").value = current.simplified;
+  $("original").hidden = false; $("originalView").hidden = true;
+  $("summary").innerHTML = ""; $("findings").innerHTML = ""; $("footnote").hidden = true; $("status").textContent = current.note || "";
+}
+
+$("example").addEventListener("change", (e) => loadExample(+e.target.value));
+$("clear").addEventListener("click", () => {
+  current = null; $("original").value = ""; $("simplified").value = "";
+  $("original").hidden = false; $("originalView").hidden = true; $("summary").innerHTML = ""; $("findings").innerHTML = ""; $("status").textContent = "";
+});
+$("original").addEventListener("input", () => { current = null; });
+$("simplified").addEventListener("input", () => { current = null; });
+
+$("run").addEventListener("click", async () => {
+  if (current && current.report) { render(current.report); $("status").textContent = `Pre-computed result (${current.model}). Edit a text to run it live.`; return; }
+  $("run").disabled = true; $("status").textContent = "Checking every fact… this takes up to a minute.";
+  try {
+    const res = await fetch("/api/check", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ original: $("original").value, simplified: $("simplified").value }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Something went wrong");
+    render(data.report); $("status").textContent = `Live result (${data.model}).`;
+  } catch (err) { $("status").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  finally { $("run").disabled = false; }
+});
+
+fetch("/examples.json").then((r) => r.json()).then((data) => {
+  examples = data.examples;
+  $("example").innerHTML = examples.map((x, i) => `<option value="${i}">${esc(x.title)}</option>`).join("");
+  if (examples.length) loadExample(0);
+  $("tested").innerHTML = data.tested || "";
+}).catch(() => { $("tested").textContent = ""; });
+</script>
+</body>
+</html>
