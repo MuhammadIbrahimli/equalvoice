@@ -18,6 +18,7 @@ export type LLMConfig = {
   minIntervalMs?: number; // spacing between requests, for free-tier rate limits
   jsonMode?: boolean;     // send response_format=json_object (some endpoints, e.g. Gemma on Gemini API, reject it)
   noSystem?: boolean;     // fold the system message into the first user message
+  fallbackModel?: string; // used only after the main model keeps answering 503 (demo only; evaluations leave it unset)
 };
 
 export function configFromEnv(env = process.env): LLMConfig {
@@ -32,7 +33,8 @@ export function configFromEnv(env = process.env): LLMConfig {
     apiKey: env.EV_API_KEY,
     model,
     cacheDir: env.EV_CACHE_DIR || "results/cache",
-    maxRetries: Number(env.EV_MAX_RETRIES || 6),
+    maxRetries: Number(env.EV_MAX_RETRIES || 10),
+    fallbackModel: env.EV_FALLBACK_MODEL || undefined,
     minIntervalMs: Number(env.EV_MIN_INTERVAL_MS || 2500),
     // Gemma on Google's API rejects response_format and system messages; send everything as user text instead.
     jsonMode: (env.EV_JSON_MODE || (gemmaOnGoogle ? "0" : "1")) !== "0",
@@ -87,12 +89,16 @@ export function openAICompatible(cfg: LLMConfig): LLM {
         }
         attempt++;
         const retriable = res.status === 429 || res.status >= 500;
-        if (!retriable || attempt > (cfg.maxRetries ?? 6)) {
+        if (res.status === 503 && cfg.fallbackModel && attempt >= 3 && body.model !== cfg.fallbackModel) {
+          body.model = cfg.fallbackModel; // cache key stays that of the main model request
+          continue;
+        }
+        if (!retriable || attempt > (cfg.maxRetries ?? 10)) {
           throw new Error(`LLM request failed: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
         }
         const retryAfter = Number(res.headers.get("retry-after"));
         const backoff = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 2000 * 2 ** attempt;
-        await new Promise((r) => setTimeout(r, Math.min(backoff, 60000)));
+        await new Promise((r) => setTimeout(r, Math.min(backoff, 90000)));
       }
     },
   };

@@ -1,7 +1,7 @@
 // Dependency-free client for runtimes without node:fs (Cloudflare Workers, browsers behind a proxy).
 import { extractJson, type LLM, type Message } from "./json.ts";
 
-export function fetchLLM(opts: { baseUrl: string; apiKey?: string; model: string; jsonMode?: boolean; noSystem?: boolean }): LLM {
+export function fetchLLM(opts: { baseUrl: string; apiKey?: string; model: string; jsonMode?: boolean; noSystem?: boolean; fallbackModel?: string }): LLM {
   return {
     name: opts.model,
     async json<T>(messages: Message[]): Promise<T> {
@@ -23,7 +23,8 @@ export function fetchLLM(opts: { baseUrl: string; apiKey?: string; model: string
           const data = (await res.json()) as { choices: { message: { content: string } }[] };
           return extractJson(data.choices[0].message.content) as T;
         }
-        if ((res.status === 429 || res.status >= 500) && attempt < 3) { await new Promise((r) => setTimeout(r, 1500 * 2 ** attempt)); continue; }
+        if (res.status === 503 && opts.fallbackModel && body.model !== opts.fallbackModel && attempt >= 1) { body.model = opts.fallbackModel; continue; }
+        if ((res.status === 429 || res.status >= 500) && attempt < 4) { await new Promise((r) => setTimeout(r, 1500 * 2 ** attempt)); continue; }
         throw new Error(`Model request failed: HTTP ${res.status}`);
       }
     },

@@ -20,7 +20,7 @@ export default {
       const baseUrl = env.EV_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai";
       const gemma = model.startsWith("gemma");
       try {
-        const report = await analyse(fetchLLM({ baseUrl, apiKey: env.EV_API_KEY, model, jsonMode: !gemma, noSystem: gemma }), original, simplified);
+        const report = await analyse(fetchLLM({ baseUrl, apiKey: env.EV_API_KEY, model, jsonMode: !gemma, noSystem: gemma, fallbackModel: "gemini-3.1-flash-lite" }), original, simplified);
         return json({ model, report });
       } catch (e) {
         return json({ error: "The model did not answer in time. Please try again." }, 502);
