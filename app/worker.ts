@@ -16,11 +16,12 @@ export default {
       const simplified = (body.simplified ?? "").trim();
       if (!original || !simplified) return json({ error: "Both texts are needed." }, 400);
       if (original.length > MAX_CHARS || simplified.length > MAX_CHARS) return json({ error: `Each text can be up to ${MAX_CHARS} characters in the demo.` }, 413);
-      const model = env.EV_MODEL || "gemini-3.5-flash-lite";
+      // The live demo uses a different model from the evaluations so public traffic cannot use up their free quota.
+      const model = env.EV_MODEL || "gemini-3.1-flash-lite";
       const baseUrl = env.EV_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai";
       const gemma = model.startsWith("gemma");
       try {
-        const report = await analyse(fetchLLM({ baseUrl, apiKey: env.EV_API_KEY, model, jsonMode: !gemma, noSystem: gemma, fallbackModel: "gemini-3.1-flash-lite" }), original, simplified);
+        const report = await analyse(fetchLLM({ baseUrl, apiKey: env.EV_API_KEY, model, jsonMode: !gemma, noSystem: gemma, fallbackModel: "gemini-flash-lite-latest" }), original, simplified);
         return json({ model, report });
       } catch (e) {
         return json({ error: "The model did not answer in time. Please try again." }, 502);

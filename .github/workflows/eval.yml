@@ -36,7 +36,7 @@ jobs:
       - run: bash scripts/fetch-data.sh
         if: inputs.test == 'infolossqa'
       - name: Restore model response cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: results/cache
           key: llm-cache-${{ github.run_id }}
@@ -56,7 +56,7 @@ jobs:
         run: |
           sudo apt-get install -y -q poppler-utils >/dev/null
           python3 scripts/fetch-govuk.py
-          EV_FALLBACK_MODEL=gemini-3.1-flash-lite node scripts/make-demo.ts
+          EV_MODEL=gemini-3.1-flash-lite EV_FALLBACK_MODEL=gemini-flash-lite-latest node scripts/make-demo.ts
       - name: Run evaluation
         if: inputs.test != 'govuk' && inputs.test != 'demo' && inputs.only != 'models'
         run: |
@@ -64,6 +64,12 @@ jobs:
           ARGS="--split ${{ inputs.split }} --limit ${{ inputs.limit }}"
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
           node eval/infolossqa.ts $ARGS | tee results/summary-${{ inputs.split }}.json
+      - name: Save model response cache (also after failures)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: results/cache
+          key: llm-cache-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

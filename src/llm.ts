@@ -98,6 +98,10 @@ export function openAICompatible(cfg: LLMConfig): LLM {
           return parsed;
         }
         attempt++;
+        const errText = res.status === 429 ? await res.clone().text() : "";
+        if (res.status === 429 && /exceeded your current quota/i.test(errText) && /per ?day|PerDay/i.test(errText)) {
+          throw new Error("Daily free-tier quota for " + String(body.model) + " is used up; it resets at midnight Pacific time.");
+        }
         const retriable = res.status === 429 || res.status >= 500;
         if (res.status === 503 && cfg.fallbackModel && attempt >= 3 && body.model !== cfg.fallbackModel) {
           body.model = cfg.fallbackModel; // cache key stays that of the main model request
