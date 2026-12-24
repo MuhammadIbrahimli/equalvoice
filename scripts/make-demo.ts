@@ -11,7 +11,7 @@ Return JSON: {"easy_read":"..."}`;
 
 const sources = [
   { id: "covid-consent-adults", title: "COVID-19 vaccine consent form" },
-  { id: "pip-decision", title: "PIP decision: what to do if you disagree" },
+  { id: "pip-how-to-claim", title: "How to claim PIP (disability benefit)" },
 ];
 const examples = [];
 for (const s of sources) {

@@ -67,12 +67,22 @@ export function openAICompatible(cfg: LLMConfig): LLM {
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         lastCall = Date.now();
         const t0 = Date.now();
-        const res = await fetch(cfg.baseUrl.replace(/\/$/, "") + "/chat/completions", {
-          signal: AbortSignal.timeout(Number(process.env.EV_TIMEOUT_MS || 180000)),
-          method: "POST",
-          headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
-          body: JSON.stringify(body),
-        });
+        let res: Response;
+        try {
+          res = await fetch(cfg.baseUrl.replace(/\/$/, "") + "/chat/completions", {
+            signal: AbortSignal.timeout(Number(process.env.EV_TIMEOUT_MS || 180000)),
+            method: "POST",
+            headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
+            body: JSON.stringify(body),
+          });
+        } catch (e) {
+          // Timeouts and dropped connections are retried like a 503.
+          attempt++;
+          if (process.env.EV_VERBOSE) console.error(`[llm] ${String(body.model)} ${(e as Error).name} after ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+          if (attempt > (cfg.maxRetries ?? 10)) throw e;
+          await new Promise((r) => setTimeout(r, Math.min(2000 * 2 ** attempt, 90000)));
+          continue;
+        }
         if (process.env.EV_VERBOSE) console.error(`[llm] ${cfg.model} HTTP ${res.status} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
         if (res.ok) {
           const data = (await res.json()) as { choices: { message: { content: string } }[] };
