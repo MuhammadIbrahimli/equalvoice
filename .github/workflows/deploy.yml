@@ -19,3 +19,26 @@ jobs:
             EV_API_KEY
         env:
           EV_API_KEY: ${{ secrets.EV_API_KEY }}
+      - name: Check the workers.dev subdomain and route, then the live page
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          API=https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers
+          SUB=$(curl -s -H "Authorization: Bearer $CF_TOKEN" $API/subdomain | jq -r '.result.subdomain')
+          echo "Account workers.dev subdomain: $SUB"
+          echo "Worker workers.dev route before: $(curl -s -H "Authorization: Bearer $CF_TOKEN" $API/scripts/equalvoice/subdomain | jq -c '.result')"
+          curl -s -X POST -H "Authorization: Bearer $CF_TOKEN" -H "content-type: application/json" \
+            -d '{"enabled":true,"previews_enabled":false}' $API/scripts/equalvoice/subdomain | jq -c '{success, result}'
+          URL="https://equalvoice.$SUB.workers.dev"
+          echo "Live address: $URL"
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "$URL/") || CODE=000
+            EX=$(curl -s -o /dev/null -w "%{http_code}" "$URL/examples.json") || EX=000
+            echo "try $i: page $CODE, examples $EX"
+            [ "$CODE" = 200 ] && [ "$EX" = 200 ] && break
+            sleep 30
+          done
+          curl -s -X POST "$URL/api/check" -H 'content-type: application/json' \
+            -d '{"original":"You can stop taking part at any time without giving a reason. Send the form back within 14 days.","simplified":"Thank you for taking part. Please send the form back."}' \
+            | jq -c '{model, critical: .report.counts.critical, important: .report.counts.important, first: .report.shown[0].readerQuestion, error}'
