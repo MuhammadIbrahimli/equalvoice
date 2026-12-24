@@ -6,7 +6,7 @@ import { configFromEnv, openAICompatible } from "../src/llm.ts";
 import { analyse } from "../src/pipeline.ts";
 
 const llm = openAICompatible(configFromEnv());
-const SIMPLIFY = `Rewrite this document as an Easy Read version for adults with a learning disability: short sentences, everyday words, one idea per line. Keep it short.
+const SIMPLIFY = `Rewrite this document as an Easy Read version for adults with a learning disability: short sentences, everyday words, one idea per line, about half the length of the original.
 Return JSON: {"easy_read":"..."}`;
 
 const sources = [

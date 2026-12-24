@@ -1,7 +1,7 @@
 // EqualVoice core: original + simplified text -> findings ranked by harm to the reader.
 import type { LLM } from "./json.ts";
 import { chunkText, locateQuote, type Span } from "./text.ts";
-import { harmTier, type Category, type Status, type Tier } from "./rules.ts";
+import { harmTier, type Category, type Impact, type Status, type Tier } from "./rules.ts";
 
 export type Fact = { id: number; fact: string; quote: string; span: Span | null };
 
@@ -16,6 +16,7 @@ export type Finding = {
   simplifiedEvidence: string; // what the simplified text says instead ("" if nothing)
   readerQuestion: string;     // the question the reader can no longer answer
   why: string;
+  impact?: Impact;            // reader-impact rating from the harm step
 };
 
 export type Report = {
@@ -94,24 +95,56 @@ export async function checkFacts(llm: LLM, facts: Fact[], simplified: string, ba
   return results;
 }
 
+const IMPACT_SYSTEM = `You audit an easy-read or plain-language version of an official document.
+Its readers (people with a learning disability, low literacy or limited English) rely on the simplified version alone to make decisions.
+For each piece of information the simplified version lost, blurred or changed, rate "impact" for such a reader:
+- "high": without it the reader could make a wrong decision, miss a deadline or a right, lose money or a benefit, or come to harm.
+- "medium": it changes the reader's understanding of what the document is for or what will happen, but not a decision.
+- "low": a detail, example, repetition, administrative or background information a reader can do without.
+Be strict: most omissions in a good easy-read version are "low". Rate each item on its own.
+Return JSON: {"ratings":[{"id":1,"impact":"high|medium|low","reason":"one short sentence"}]}`;
+
+export async function assessImpact(llm: LLM, original: string, items: { id: number; fact: string; status: string; category: string }[], batchSize = 40): Promise<Map<number, Impact>> {
+  const out = new Map<number, Impact>();
+  const context = original.slice(0, 600);
+  for (let i = 0; i < items.length; i += batchSize) {
+    const batch = items.slice(i, i + batchSize);
+    const list = batch.map((x) => `${x.id}. [${x.status}, ${x.category}] ${x.fact}`).join("\n");
+    const res = await llm.json<{ ratings?: { id: number; impact: string }[] }>([
+      { role: "system", content: IMPACT_SYSTEM },
+      { role: "user", content: `Start of the original document:\n"""\n${context}\n"""\n\nInformation the simplified version lost, blurred or changed:\n${list}` },
+    ]);
+    for (const r of res.ratings ?? []) {
+      if (r && batch.some((x) => x.id === r.id) && (r.impact === "high" || r.impact === "medium" || r.impact === "low")) out.set(r.id, r.impact);
+    }
+  }
+  return out;
+}
+
 const TIER_ORDER: Record<Tier, number> = { critical: 0, important: 1, acceptable: 2 };
 
-export async function analyse(llm: LLM, original: string, simplified: string): Promise<Report> {
+export async function analyse(llm: LLM, original: string, simplified: string, opts: { rateImpact?: boolean } = {}): Promise<Report> {
   const facts = await extractFacts(llm, original);
   const checks = await checkFacts(llm, facts, simplified);
+  const lostItems = facts.filter((f) => { const c = checks.get(f.id); return c && c.status !== "kept"; })
+    .map((f) => ({ id: f.id, fact: f.fact, status: checks.get(f.id)!.status, category: checks.get(f.id)!.category }));
+  const impacts = opts.rateImpact === false || lostItems.length === 0 ? new Map<number, Impact>() : await assessImpact(llm, original, lostItems);
   const findings: Finding[] = [];
   for (const f of facts) {
     const c = checks.get(f.id);
     if (!c || c.status === "kept") continue;
-    const tier = harmTier(c.status, c.category, `${f.fact} ${f.quote}`);
+    const impact = impacts.get(f.id);
+    const tier = harmTier(c.status, c.category, `${f.fact} ${f.quote}`, impact);
     if (!tier) continue;
     findings.push({
       factId: f.id, fact: f.fact, sourceQuote: f.quote, sourceSpan: f.span,
       status: c.status, category: c.category, tier,
-      simplifiedEvidence: c.evidence ?? "", readerQuestion: c.question ?? "", why: c.why ?? "",
+      simplifiedEvidence: c.evidence ?? "", readerQuestion: c.question ?? "", why: c.why ?? "", impact,
     });
   }
-  findings.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || (a.sourceSpan?.[0] ?? 1e9) - (b.sourceSpan?.[0] ?? 1e9));
+  const IMPACT_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  findings.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || IMPACT_ORDER[a.impact ?? "medium"] - IMPACT_ORDER[b.impact ?? "medium"] ||
+    (a.sourceSpan?.[0] ?? 1e9) - (b.sourceSpan?.[0] ?? 1e9));
   const counts: Record<Tier, number> = { critical: 0, important: 0, acceptable: 0 };
   for (const x of findings) counts[x.tier]++;
   return { facts, findings, shown: findings.filter((x) => x.tier !== "acceptable"), counts };

@@ -43,8 +43,19 @@ export type Tier = "critical" | "important" | "acceptable";
  * critical category and it was lost or changed. A blurred fact is critical only if it carries a
  * number, a deadline, money or a condition (blurring those changes what the reader can act on).
  */
-export function harmTier(status: Status, modelCategory: Category, factText: string): Tier | null {
+export type Impact = "high" | "medium" | "low";
+
+export function harmTier(status: Status, modelCategory: Category, factText: string, impact?: Impact): Tier | null {
   if (status === "kept") return null;
+  if (impact) {
+    // Two signals must agree for "critical": the reader-impact rating and the kind of fact (model category or a
+    // precise rule match: an amount, a number, a deadline). Keyword rules alone never make a fact critical.
+    const rules = ruleSignals(factText);
+    const kind = CRITICAL.has(modelCategory) || rules.some((c) => c === "money" || c === "number" || c === "deadline");
+    if (impact === "low") return "acceptable";
+    if (impact === "high") return kind ? "critical" : "important";
+    return kind || modelCategory === "main_point" ? "important" : "acceptable";
+  }
   const rules = ruleSignals(factText);
   const critical = CRITICAL.has(modelCategory) || rules.some((c) => CRITICAL.has(c) && c !== "condition") ||
     // A bare negation word is common; count it only when the model also saw a condition.

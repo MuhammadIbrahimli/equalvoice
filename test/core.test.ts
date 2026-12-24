@@ -49,6 +49,7 @@ test("analyse ranks a lost right above a lost detail and keeps source spans", as
       { id: 1, status: "lost", category: "detail", evidence: "", question: "Where was the study run?", why: "Not mentioned." },
       { id: 2, status: "lost", category: "right", evidence: "", question: "Can I stop taking part?", why: "Right to withdraw missing." },
     ] },
+    { ratings: [ { id: 1, impact: "low", reason: "Background." }, { id: 2, impact: "high", reason: "Reader may not know they can stop." } ] },
   ]);
   const r = await analyse(llm, original, simplified);
   assert.equal(r.findings[0].tier, "critical");
@@ -70,4 +71,12 @@ test("extractJson survives prose, echoed schemas and fences", () => {
   const v = extractJson(raw) as { facts: { fact: string }[] };
   assert.equal(v.facts.length, 2);
   assert.equal(v.facts[0].fact, "A real fact with } brace");
+});
+
+test("impact rating: keyword rules alone never make a fact critical", () => {
+  assert.equal(harmTier("lost", "detail", "Please contact the office to visit", "medium"), "acceptable");
+  assert.equal(harmTier("lost", "detail", "Pay a fee of £35", "high"), "critical");
+  assert.equal(harmTier("lost", "condition", "You must be 16 or over", "low"), "acceptable");
+  assert.equal(harmTier("lost", "right", "You can appeal within 1 month", "high"), "critical");
+  assert.equal(harmTier("lost", "main_point", "This form asks for consent", "medium"), "important");
 });
