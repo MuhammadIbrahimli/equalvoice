@@ -12,7 +12,7 @@ on:
         description: "system, baseline, human, models, or empty for system+baseline"
         default: ""
       test:
-        description: "infolossqa or govuk"
+        description: "infolossqa, govuk or demo"
         default: infolossqa
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
           node-version: "22"
       - run: npm test
       - run: bash scripts/fetch-data.sh
-        if: inputs.test != 'govuk'
+        if: inputs.test == 'infolossqa'
       - name: Restore model response cache
         uses: actions/cache@v4
         with:
@@ -51,8 +51,14 @@ jobs:
           sudo apt-get install -y -q poppler-utils >/dev/null
           python3 scripts/fetch-govuk.py
           node eval/govuk.ts | tee results/summary-govuk.json
+      - name: Demo examples
+        if: inputs.test == 'demo'
+        run: |
+          sudo apt-get install -y -q poppler-utils >/dev/null
+          python3 scripts/fetch-govuk.py
+          node scripts/make-demo.ts
       - name: Run evaluation
-        if: inputs.test != 'govuk' && inputs.only != 'models'
+        if: inputs.test != 'govuk' && inputs.test != 'demo' && inputs.only != 'models'
         run: |
           set -o pipefail
           ARGS="--split ${{ inputs.split }} --limit ${{ inputs.limit }}"
