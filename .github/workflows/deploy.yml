@@ -41,4 +41,4 @@ jobs:
           done
           curl -s -X POST "$URL/api/check" -H 'content-type: application/json' \
             -d '{"original":"You can stop taking part at any time without giving a reason. Send the form back within 14 days.","simplified":"Thank you for taking part. Please send the form back."}' \
-            | jq -c '{model, critical: .report.counts.critical, important: .report.counts.important, first: .report.shown[0].readerQuestion, error}'
+            | jq -c '{model, error, counts: .report.counts, facts: [.report.facts[]?.fact], findings: [.report.findings[]? | {fact, status, category, impact, tier}]}'
