@@ -63,7 +63,7 @@
   </div>
   <div id="summary"></div>
   <div id="findings"></div>
-  <p class="note" id="footnote" hidden>Details, examples and repetition that were left out are counted but not shown. EqualVoice never rewrites the text: an editor decides on each finding. Use public documents only: this app stores nothing, but live checks are sent to Google's Gemini API. Example texts contain public sector information licensed under the Open Government Licence v3.0.</p>
+  <p class="note" id="footnote" hidden>Differences rated lower harm (often details, examples or repetition) are collapsed, not discarded: open them to check that choice. EqualVoice never rewrites the text: an editor decides on each finding. Use public documents only: this app stores nothing, but live checks are sent to Google's Gemini API. Example texts contain public sector information licensed under the Open Government Licence v3.0.</p>
 
   <section class="tested">
     <h2>How we tested it</h2>
@@ -77,7 +77,7 @@ let examples = [], current = null;
 function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
 
 function renderOriginal(text, findings) {
-  const spans = findings.filter((f) => f.sourceSpan).map((f, i) => ({ s: f.sourceSpan[0], e: f.sourceSpan[1], tier: f.tier, i }))
+  const spans = findings.map((f, i) => ({ f, i })).filter(({ f }) => f.sourceSpan).map(({ f, i }) => ({ s: f.sourceSpan[0], e: f.sourceSpan[1], tier: f.tier, i }))
     .sort((a, b) => a.s - b.s);
   let out = "", pos = 0;
   for (const sp of spans) {
@@ -90,21 +90,23 @@ function renderOriginal(text, findings) {
   $("originalView").hidden = false; $("original").hidden = true;
 }
 
-function render(report) {
-  const shown = report.shown;
+function render(report, showAll = false) {
+  const lower = (report.findings || []).filter((f) => f.tier === "acceptable");
+  const shown = showAll ? report.shown.concat(lower) : report.shown;
   renderOriginal($("original").value, shown);
   const c = report.counts;
-  $("summary").innerHTML = shown.length
-    ? `<div class="chips"><span class="c-crit">${c.critical} critical</span><span class="c-imp">${c.important} important</span><span class="note">${c.acceptable} acceptable simplifications not shown</span></div>`
-    : `<p>No critical or important losses found. ${c.acceptable} acceptable simplifications.</p>`;
+  $("summary").innerHTML = report.shown.length
+    ? `<div class="chips"><span class="c-crit">${c.critical} critical</span><span class="c-imp">${c.important} important</span><span class="note">${c.acceptable} lower-harm differences ${showAll ? "shown below" : "collapsed below"}</span></div>`
+    : `<p>No critical or important losses found. ${c.acceptable} lower-harm differences.</p>`;
   $("findings").innerHTML = shown.map((f, i) => `
     <div class="finding ${f.tier}" data-i="${i}">
-      <div class="meta">${f.tier} · ${f.category.replace("_", " ")} · ${f.status}</div>
+      <div class="meta">${f.tier === "acceptable" ? "lower harm" : f.tier} · ${f.category.replace("_", " ")} · ${f.status}</div>
       <div class="q">${esc(f.readerQuestion || f.fact)}</div>
       <div class="src"><b>Original says:</b> “${esc(f.sourceQuote)}”</div>
       ${f.simplifiedEvidence ? `<div class="src"><b>Simplified says:</b> “${esc(f.simplifiedEvidence)}”</div>` : `<div class="src"><b>Simplified says:</b> nothing about this</div>`}
       <div class="decide"><button class="secondary" data-act="restore">Restore this fact</button><button class="secondary" data-act="accept">Acceptable</button></div>
-    </div>`).join("");
+    </div>`).join("") + (lower.length ? `<p><button class="secondary" id="toggleLower">${showAll ? "Hide" : "Show"} ${lower.length} lower-harm differences</button></p>` : "");
+  if (lower.length) $("toggleLower").addEventListener("click", () => render(report, !showAll));
   $("footnote").hidden = false;
 }
 

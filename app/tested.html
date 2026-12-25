@@ -1,10 +1,10 @@
 <p><b>UK government easy-read documents</b> (4 pairs, small test): 28 key sentences deleted one at a time. EqualVoice showed the editor 14 of the losses; the same model with a plain prompt listed 8.</p>
 <p><b>InfoLossQA</b> (Trienes et al., ACL 2024): human-marked information losses in GPT-4-simplified medical abstracts, 74 held-out documents; prompts were not tuned on them.</p>
 <table>
-<tr><th></th><th>Human-marked losses found</th></tr>
-<tr><td>EqualVoice fact check, before the harm filter</td><td><b>80.9%</b> (95% CI 76.7–84.9)</td></tr>
-<tr><td>EqualVoice, only what the editor is shown</td><td>17.9%</td></tr>
-<tr><td>Same model, plain prompt</td><td>66.9%</td></tr>
-<tr><td>A second human annotator</td><td>58.5%</td></tr>
+<tr><th></th><th>Human-marked losses found</th><th>Flags per document</th><th>Flags on a marked passage</th></tr>
+<tr><td>EqualVoice, full ranked list</td><td><b>80.9%</b> (95% CI 76.7–84.9)</td><td>11.1</td><td>65%</td></tr>
+<tr><td>EqualVoice, high-harm view (default)</td><td>17.9%</td><td>2.9</td><td>67%</td></tr>
+<tr><td>Same model, plain prompt</td><td>66.9%</td><td>6.8</td><td>64%</td></tr>
+<tr><td>A second human annotator</td><td>58.5%</td><td></td><td></td></tr>
 </table>
-<p>The harm filter hides what it rates as low-harm, and that rating has not yet been checked against human labels. Model: Gemini 3.5 Flash-Lite. Evaluation scripts are in the repository.</p>
+<p>EqualVoice finds more largely because it raises more flags. The annotators marked every kind of loss, not only harmful ones, and the harm rating has not yet been checked against human labels. Model: Gemini 3.5 Flash-Lite. Evaluation scripts are in the repository.</p>
