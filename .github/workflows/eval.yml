@@ -14,6 +14,9 @@ on:
       test:
         description: "infolossqa, govuk or demo"
         default: infolossqa
+      pmcid:
+        description: "InfoLossQA: run one document only (PMCID), empty for all"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -63,6 +66,7 @@ jobs:
           set -o pipefail
           ARGS="--split ${{ inputs.split }} --limit ${{ inputs.limit }}"
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
+          if [ -n "${{ inputs.pmcid }}" ]; then ARGS="$ARGS --pmcid ${{ inputs.pmcid }}"; fi
           node eval/infolossqa.ts $ARGS | tee results/summary-${{ inputs.split }}.json
       - name: Save model response cache (also after failures)
         if: always()

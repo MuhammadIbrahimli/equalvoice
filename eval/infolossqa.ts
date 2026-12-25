@@ -29,6 +29,8 @@ const ids = docs.map((d) => d.PMCID).sort((a, b) => a - b);
 const devIds = new Set(ids.slice(0, 30));
 let selected = docs.filter((d) => (split === "dev" ? devIds.has(d.PMCID) : !devIds.has(d.PMCID))).sort((a, b) => a.PMCID - b.PMCID);
 if (limit) selected = selected.slice(0, limit);
+const onlyPmcid = Number(args.get("pmcid") ?? 0);
+if (onlyPmcid) selected = selected.filter((d) => d.PMCID === onlyPmcid);
 
 const cfg = configFromEnv();
 const llm = openAICompatible(cfg);
