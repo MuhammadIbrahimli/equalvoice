@@ -1,8 +1,10 @@
-<p><b>InfoLossQA</b> (Trienes et al., ACL 2024): 1,000 information losses in 104 GPT-4-simplified medical abstracts, marked by human annotators. Reported on the 74 held-out documents; prompts were not tuned on them.</p>
+<p><b>UK government easy-read documents</b> (4 pairs, small test): 28 key sentences deleted one at a time. EqualVoice showed the editor 14 of the losses; the same model with a plain prompt listed 8.</p>
+<p><b>InfoLossQA</b> (Trienes et al., ACL 2024): human-marked information losses in GPT-4-simplified medical abstracts, 74 held-out documents; prompts were not tuned on them.</p>
 <table>
 <tr><th></th><th>Human-marked losses found</th></tr>
-<tr><td>EqualVoice</td><td><b>80.9%</b> (95% CI 76.7–84.9)</td></tr>
-<tr><td>Same model, plain prompt</td><td>67.0%</td></tr>
+<tr><td>EqualVoice fact check, before the harm filter</td><td><b>80.9%</b> (95% CI 76.7–84.9)</td></tr>
+<tr><td>EqualVoice, only what the editor is shown</td><td>17.9%</td></tr>
+<tr><td>Same model, plain prompt</td><td>66.9%</td></tr>
 <tr><td>A second human annotator</td><td>58.5%</td></tr>
 </table>
-<p>Model: Gemini 3.5 Flash-Lite. Code and evaluation scripts are reproducible from the repository.</p>
+<p>The harm filter hides what it rates as low-harm, and that rating has not yet been checked against human labels. Model: Gemini 3.5 Flash-Lite. Evaluation scripts are in the repository.</p>
