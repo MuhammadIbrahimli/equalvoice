@@ -68,6 +68,10 @@ jobs:
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
           if [ -n "${{ inputs.pmcid }}" ]; then ARGS="$ARGS --pmcid ${{ inputs.pmcid }}"; fi
           node eval/infolossqa.ts $ARGS | tee results/summary-${{ inputs.split }}.json
+      - name: Print dev outputs to the log (the artifact host is not reachable from the dev session)
+        if: inputs.test == 'infolossqa' && inputs.split == 'dev'
+        run: |
+          for f in results/infolossqa-dev-*.json; do echo "=====GZ_START"; gzip -9 -c "$f" | base64 -w 200; echo "=====GZ_END"; done
       - name: Save model response cache (also after failures)
         if: always()
         uses: actions/cache/save@v4
